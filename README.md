@@ -23,6 +23,7 @@
 - [Architecture](#architecture)
 - [Layout](#layout)
 - [Contributing](#contributing)
+- [How I built this](#how-i-built-this)
 - [Author](#author)
 
 ## Why I built this
@@ -45,9 +46,9 @@ Every template is unit-tested and also compile-tested against the real `openscad
 
 **Agent-driven**, for everything a template can't cover. The full [`SKILL.md`](.claude/skills/polyforge/SKILL.md) workflow: create, understand, modify, reconstruct from an STL, repair a mesh, export, publish, plus printer-aware fit checks for a modified Ender 3 V2, a QALAM Pro 400, or a generic FDM profile. See [`references/printer-profiles.md`](.claude/skills/polyforge/references/printer-profiles.md) and [`references/design-and-repair.md`](.claude/skills/polyforge/references/design-and-repair.md).
 
-**An optional local-model engine.** `--engine llm` asks a local model (Ollama by default) to fill in the same templates from more casual phrasing. Still fully offline, still limited to the shapes the template library actually knows. The Ollama server itself is managed for you: `polyforge ollama-status` (or `design --engine llm` directly) detects whether it's installed, checks whether it's already running, starts `ollama serve` automatically if not, and lists whichever models you've actually pulled -- no hardcoded model name to fall out of date with what's installed on a given machine.
+**An optional local-model engine.** `--engine llm` asks a local model (Ollama by default) to fill in the same templates from more casual phrasing. Still fully offline, still limited to the shapes the template library actually knows. The Ollama server itself is managed for you: `polyforge ollama-status` (or `design --engine llm` directly) detects whether it's installed, checks whether it's already running, starts `ollama serve` automatically if not, and lists whichever models you've actually pulled, no hardcoded model name to fall out of date with what's installed on a given machine.
 
-**A local web GUI.** `polyforge gui` starts a small local server (Python's own `http.server`, no Flask/FastAPI, same zero-dependency ethos as the rest of the standalone core) and opens your browser to a form: Ollama status, a design box with live template/param results, per-param editing and regeneration, the seven-view preview, and STL export -- the same calls the CLI makes, just with a UI instead of flags.
+**A local web GUI.** `polyforge gui` starts a small local server (Python's own `http.server`, no Flask/FastAPI, same zero-dependency ethos as the rest of the standalone core) and opens your browser to a form: Ollama status, a design box with live template/param results, per-param editing and regeneration, the seven-view preview, and STL export, the same calls the CLI makes, just with a UI instead of flags.
 
 **Photos in, mesh out.** `polyforge reconstruct-from-photos` turns a directory of overlapping photos of a real object into an STL, fully offline: COLMAP for structure-from-motion, handed off to OpenMVS for the dense reconstruction and meshing (COLMAP's own dense stage is CUDA-only with no CPU path, confirmed directly, not assumed). The result is reconstructed evidence, not editable parametric source, and it has no absolute real-world scale until you measure and rescale it against something known, same as any photogrammetry output.
 
@@ -61,13 +62,13 @@ I'm building this one phase at a time, each on its own branch, tested before it 
 - [x] **Phase 2, FreeCAD export backend.** A second parametric target through FreeCAD's headless Python API (`freecadcmd`), producing an editable `.FCMacro` plus STEP/STL export. No multi-view preview for it yet, that needs FreeCAD's GUI/OpenGL stack, not just the console CLI, so use `export` for a validated STL/STEP instead.
 - [x] **Phase 3, Blender export backend.** A third target through Blender's headless Python API (`bpy`/`bmesh`), producing an editable `.blender.py` plus STL export (mesh-only, Blender has no B-rep kernel so there's no STEP output here). Same no-preview caveat as FreeCAD, same reason, use `export` instead.
 - [x] **Phase 4, image-to-3D.** Multi-photo photogrammetry, fully offline: COLMAP for sparse structure-from-motion, handed off to OpenMVS for CPU-capable dense reconstruction and meshing (COLMAP's own dense stage is CUDA-only, no CPU fallback, confirmed by deliberately crashing it). Feeds into the existing reconstruct-from-STL workflow: treat the result as evidence to measure and rebuild from, not editable source, and note it has no absolute scale until rescaled against a known real-world measurement.
-- [x] **Phase 5, a general parametric vase/planter generator.** 4 independently-shaped profile sections (cylinder, cone, eased taper, or bulge/hourglass), an optional low-poly faceted look (or smooth, with `num_sides` high and `facet_jitter` at 0), spiral twist, an optional holder ring, and an optional textured base, across all three backends (OpenSCAD/FreeCAD/Blender). `polyforge design "a low poly vase"`. A revolved-profile generator (this one, and every site it was researched against) can only ever produce shapes symmetric around the vertical axis -- a literal creature or skull silhouette needs real generative 3D synthesis, a different technology entirely.
+- [x] **Phase 5, a general parametric vase/planter generator.** 4 independently-shaped profile sections (cylinder, cone, eased taper, or bulge/hourglass), an optional low-poly faceted look (or smooth, with `num_sides` high and `facet_jitter` at 0), spiral twist, an optional holder ring, and an optional textured base, across all three backends (OpenSCAD/FreeCAD/Blender). `polyforge design "a low poly vase"`. A revolved-profile generator (this one, and every site it was researched against) can only ever produce shapes symmetric around the vertical axis, a literal creature or skull silhouette needs real generative 3D synthesis, a different technology entirely.
 
 If a box above isn't checked, that feature isn't built yet. Don't take my word for it either, go read the code.
 
 ## Install
 
-**Installer scripts (Linux and Windows)**, if you'd rather not run the steps below by hand: they create a virtualenv (asks first), install polyforge, check for OpenSCAD, detect your GPU (NVIDIA/CUDA or AMD/ROCm) and recommend an Ollama model size to match, and can install Ollama + pull that model (asks first for both -- one runs a remote installer, the other downloads several GB).
+**Installer scripts (Linux and Windows)**, if you'd rather not run the steps below by hand: they create a virtualenv (asks first), install polyforge, check for OpenSCAD, detect your GPU (NVIDIA/CUDA or AMD/ROCm) and recommend an Ollama model size to match, and can install Ollama + pull that model (asks first for both, one runs a remote installer, the other downloads several GB).
 
 ```bash
 git clone https://github.com/rx290/polyforge.git && cd polyforge
@@ -79,7 +80,7 @@ git clone https://github.com/rx290/polyforge.git; cd polyforge
 .\scripts\install.bat         # Windows -- double-click it, or run install.ps1 directly; add -Yes to skip prompts
 ```
 
-The GPU-detection/model-recommendation logic (`polyforge hardware-scan`) is itself a normal, tested part of the package -- the installer scripts are thin bootstrap wrappers around it, not where the actual logic lives. The Linux script has been run end to end in this repo's own dev environment; the Windows one has been written and reasoned through carefully but not yet executed on a real Windows machine -- report anything that doesn't work as written.
+The GPU-detection/model-recommendation logic (`polyforge hardware-scan`) is itself a normal, tested part of the package. The installer scripts are thin bootstrap wrappers around it, not where the actual logic lives. The Linux script has been run end to end in this repo's own dev environment; the Windows one has been written and reasoned through carefully but not yet executed on a real Windows machine, report anything that doesn't work as written.
 
 **Standalone CLI, works anywhere, no agent needed** (what the installer scripts above actually automate):
 
@@ -109,7 +110,7 @@ sudo apt install blender    # or brew install blender, or blender.org: needed fo
 python3 -m pip install trimesh   # optional, only for mesh repair
 ```
 
-**For `reconstruct-from-photos`**, you need COLMAP and OpenMVS. Neither ships in most distros' official repos; on Arch/Manjaro they're AUR-only (`colmap`, `openmvs`) and, depending on how current your system's OpenCV/vcpkg are relative to when those packages were last updated, may need a couple of small source patches to build (nothing polyforge-specific, just AUR-package staleness against a rolling-release system) -- see the comments at the top of [`geometry/photogrammetry.py`](src/polyforge/geometry/photogrammetry.py) for what to expect. Build CPU-only (`BUILD_CUDA=OFF`) unless you actually have a CUDA toolchain: COLMAP's dense stage needs CUDA either way (there's no CPU path in the mainline binary at all), which is exactly why this pipeline routes dense reconstruction through OpenMVS instead.
+**For `reconstruct-from-photos`**, you need COLMAP and OpenMVS. Neither ships in most distros' official repos; on Arch/Manjaro they're AUR-only (`colmap`, `openmvs`) and, depending on how current your system's OpenCV/vcpkg are relative to when those packages were last updated, may need a couple of small source patches to build (nothing polyforge-specific, just AUR-package staleness against a rolling-release system), see the comments at the top of [`geometry/photogrammetry.py`](src/polyforge/geometry/photogrammetry.py) for what to expect. Build CPU-only (`BUILD_CUDA=OFF`) unless you actually have a CUDA toolchain: COLMAP's dense stage needs CUDA either way (there's no CPU path in the mainline binary at all), which is exactly why this pipeline routes dense reconstruction through OpenMVS instead.
 
 `design`, `list-templates`, and STL `inspect` don't need anything beyond the Python standard library.
 
@@ -117,11 +118,11 @@ python3 -m pip install trimesh   # optional, only for mesh repair
 
 <img src="docs/images/vase-demo.png" width="300" alt="A low-poly faceted twisted vase, generated by the vase template's OpenSCAD backend">
 
-`polyforge design "a low poly twisted vase"` -- generated headlessly (`scripts/demo_vase.sh` reproduces this exact image via `polyforge design` + `polyforge preview`, no GUI or manual screenshot involved).
+`polyforge design "a low poly twisted vase"`: generated headlessly (`scripts/demo_vase.sh` reproduces this exact image via `polyforge design` + `polyforge preview`, no GUI or manual screenshot involved).
 
 ### Vase text-to-shape vocabulary
 
-The vase template's free text does more than just pick the template -- it also fills in the section/ring/texture params, so plain-English requests actually change the generated shape instead of always rendering the same defaults.
+The vase template's free text does more than just pick the template. It also fills in the section/ring/texture params, so plain-English requests actually change the generated shape instead of always rendering the same defaults.
 
 **Dimensions**, either order, `mm`/`cm`/`in` all understood (`mm` assumed if you leave the unit off):
 - `height` / `tall` -> overall height
@@ -140,7 +141,7 @@ The vase template's free text does more than just pick the template -- it also f
 | `low poly`, `faceted`, `angular` | a chunky, visibly-faceted look |
 | `smooth`, `rounded` | a near-smooth body (high facet count, no jitter) |
 | `detailed`, `fine detail`, `high resolution` | a more finely sampled curve (higher `profile_slices`) |
-| `without support`, `no support(s)`, `support-free` | forces every section to taper the same or narrower than the one below it (never flares outward), and turns off any bulge section -- the whole vase prints standing up with no overhangs to bridge |
+| `without support`, `no support(s)`, `support-free` | forces every section to taper the same or narrower than the one below it (never flares outward), and turns off any bulge section, so the whole vase prints standing up with no overhangs to bridge |
 
 Sample prompts to try (`polyforge design "<text>"`, or the GUI's Design box):
 
@@ -156,13 +157,13 @@ a detailed vase with smooth texture that prints without support
 an hourglass vase with a plain neck and a bulb holder on top and wave ripples
 ```
 
-`without support` runs after every other shape keyword, so it wins ties -- "an hourglass vase that prints without support" still comes out support-free, not silently overhanging just because "hourglass" matched first.
+`without support` runs after every other shape keyword, so it wins ties: "an hourglass vase that prints without support" still comes out support-free, not silently overhanging just because "hourglass" matched first.
 
-Every vase design (not just ones that ask for `without support`) also gets a real printability note in its result, computed from the actual profile math rather than eyeballed off a render: the steepest outward-flare angle and whether it's likely to need supports (past the usual ~45 degree slicer default). It shows up in both `polyforge design`'s output and the GUI's result notes. A plain `a vase` comes out around 23 degrees (support-free); `an hourglass vase` or `a vase with a bulb holder on top` come out around 46 degrees (likely needs supports) -- the bulge shapes are the only ones that actually need this, since a bulge always flares out over at least half its own height by definition.
+Every vase design (not just ones that ask for `without support`) also gets a real printability note in its result, computed from the actual profile math rather than eyeballed off a render: the steepest outward-flare angle and whether it's likely to need supports (past the usual ~45 degree slicer default). It shows up in both `polyforge design`'s output and the GUI's result notes. A plain `a vase` comes out around 23 degrees (support-free); `an hourglass vase` or `a vase with a bulb holder on top` come out around 46 degrees (likely needs supports), the bulge shapes are the only ones that actually need this, since a bulge always flares out over at least half its own height by definition.
 
 That last one is the "hourglass base, plain neck, bulb top with a holder ring, textured base" shape from the original ask, all from one sentence. Any keyword not present just leaves that param at its default, and an explicit number always wins over a keyword nudge, so `a vase 500mm height` sets exactly that, nothing more.
 
-**Gallery** -- six of the prompts above, rendered headlessly (`scripts/demo_vase_gallery.sh`, no GUI or manual screenshot involved):
+**Gallery**: six of the prompts above, rendered headlessly (`scripts/demo_vase_gallery.sh`, no GUI or manual screenshot involved):
 
 | | | |
 |---|---|---|
@@ -262,7 +263,7 @@ No NLU engine writes raw OpenSCAD, FreeCAD, or Blender Python from scratch. They
 
 One thing worth knowing if you're going to touch this code: both `freecadcmd` and `blender --background --python` catch exceptions raised inside a script on their own and still exit 0. `geometry/freecad_export.py` checks for the string `"Exception while processing file"` in the macro's output instead of trusting the return code. Blender is trickier: it also prints a benign traceback of its own on every single headless run, both before the script starts and again during shutdown (an unrelated addon failing an optional import), so a plain substring check would misfire constantly. Every generated `.blender.py` prints a start and an end marker, and `geometry/blender_export.py` only looks for a traceback in the text strictly between them; if the end marker never shows up at all, that's treated as a crash regardless of what's in the trailing noise. Found both of these the hard way, by deliberately raising inside a throwaway script and watching what each tool actually did before writing a single line of the real export code.
 
-`reconstruct-from-photos` is a different shape from the other three backends: there's no template key or params, the input is a directory of photos, and the output is reconstructed geometry rather than something generated from a spec. It runs COLMAP for sparse structure-from-motion (fully CPU-capable), then hands that off to OpenMVS for dense reconstruction and meshing. That handoff exists because COLMAP's own dense stage requires CUDA with no CPU path in the mainline binary at all -- confirmed by deliberately running it without a GPU and watching it abort, not assumed from documentation. Unlike freecadcmd/blender, both colmap and the OpenMVS binaries return proper nonzero exit codes on real failures, so `geometry/photogrammetry.py` doesn't need any of the marker-scanning tricks above. The resulting mesh has no absolute scale (structure-from-motion from photos alone recovers geometry only up to an arbitrary scale factor) and usually isn't watertight (cameras can't see a surface's underside), and both of those are correct, expected behavior for this backend specifically, not bugs. See [`tests/test_photogrammetry.py`](tests/test_photogrammetry.py).
+`reconstruct-from-photos` is a different shape from the other three backends: there's no template key or params, the input is a directory of photos, and the output is reconstructed geometry rather than something generated from a spec. It runs COLMAP for sparse structure-from-motion (fully CPU-capable), then hands that off to OpenMVS for dense reconstruction and meshing. That handoff exists because COLMAP's own dense stage requires CUDA with no CPU path in the mainline binary at all, confirmed by deliberately running it without a GPU and watching it abort, not assumed from documentation. Unlike freecadcmd/blender, both colmap and the OpenMVS binaries return proper nonzero exit codes on real failures, so `geometry/photogrammetry.py` doesn't need any of the marker-scanning tricks above. The resulting mesh has no absolute scale (structure-from-motion from photos alone recovers geometry only up to an arbitrary scale factor) and usually isn't watertight (cameras can't see a surface's underside), and both of those are correct, expected behavior for this backend specifically, not bugs. See [`tests/test_photogrammetry.py`](tests/test_photogrammetry.py).
 
 ## Layout
 
@@ -315,6 +316,16 @@ AGENTS.md                      # how to wire PolyForge into any other LLM or age
 ## Contributing
 
 Issues and PRs are welcome. New part templates, printer profiles, or phrasings the matcher should catch are all fair game. Each phase lands on its own branch and gets tested before it merges, so expect the workflow and the template library to keep growing.
+
+## How I built this
+
+The commit history already shows it, so I'll just say it: Claude Code wrote a lot of the code here, about 38 of the 48 commits. My part was the design. I wrote the spec for each phase, decided how the pieces fit together, and tested every change myself before it went in. Each phase (CLI core, FreeCAD, Blender, photogrammetry) got its own branch and PR so I could review it on its own.
+
+A few calls I made shaped the whole thing. The default engine is a plain template matcher with no ML at all, and the local LLM is optional on top. I didn't want the tool to break on a laptop with no GPU. The Ollama client checks which models you've actually pulled instead of assuming one is there, and I raised its timeout from 30 s to 180 s after a real thinking model took about 85 s to answer.
+
+The bug I'm happiest I caught was a boring one. I kept asking for different vases and kept getting the same vase. The parser only understood `WxDxH` style sizes, so "300mm height and 200mm width" extracted nothing and quietly fell back to defaults. Every test passed. The small local model hit the same wall from another side: llama3.2:1b would invent param names like `wave_ripples_height`, and those got ignored too. Both paths now map onto the real schema names, and anything that gets dropped is reported instead of silently thrown away.
+
+It still needs a human eye. The tests check the math (the "without support" tests assert a real 0 degree max overhang, not just shrinking diameters), but whether a render is good enough to print is still my call.
 
 ## Author
 
